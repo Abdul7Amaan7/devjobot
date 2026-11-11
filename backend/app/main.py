@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from app.database.connection import Base, engine
+from fastapi.middleware.cors import CORSMiddleware
 
 from fastapi import FastAPI
 import os
@@ -26,6 +27,8 @@ from app.api.application_automation import router as automation_router
 from app.api.test_application_form import router as test_form_router
 from app.api.scheduler import router as scheduler_router
 
+
+
 from app.services.scheduler_service import (
     start_scheduler,
     stop_scheduler,
@@ -46,6 +49,17 @@ app = FastAPI(
     description="AI-powered automatic job application system",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(jobs_router)
