@@ -37,7 +37,9 @@ export function DashboardLayout({
 
         <nav className="navigation">
           {navigation.map((item) => {
-            const active = pathname === item.href;
+            const active =
+  pathname === item.href ||
+  pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
