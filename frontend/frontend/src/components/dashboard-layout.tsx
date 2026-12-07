@@ -11,6 +11,8 @@ const navigation = [
   { label: "Jobs", href: "/jobs", icon: "⌕" },
   { label: "Matching", href: "/matching", icon: "◎" },
   { label: "Applications", href: "/applications", icon: "▣" },
+  { label: "Prepare Application", href: "/prepare", icon: "✎" },
+  { label: "Automation Test", href: "/automation", icon: "▷" },
   { label: "Tracker", href: "/tracker", icon: "▥" },
   { label: "Settings", href: "/settings", icon: "⚙" },
 ];

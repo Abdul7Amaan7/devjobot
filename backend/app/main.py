@@ -12,6 +12,7 @@ from app.models.user import User
 from app.models.user_preference import UserPreference
 from app.models.match_result import MatchResult
 from app.models.application import Application
+from app.models.application_material import ApplicationMaterial
 from app.models.application_log import ApplicationLog
 from app.models.scheduled_task_run import ScheduledTaskRun
 
@@ -23,6 +24,7 @@ from app.api.preferences import router as preferences_router
 from app.api.discovery import router as discovery_router
 from app.api.matching import router as matching_router
 from app.api.applications import router as applications_router
+from app.api.application_materials import router as application_materials_router
 from app.api.application_automation import router as automation_router
 from app.api.test_application_form import router as test_form_router
 from app.api.scheduler import router as scheduler_router
@@ -33,6 +35,7 @@ from app.services.scheduler_service import (
     start_scheduler,
     stop_scheduler,
 )
+from app.services.playwright_service import playwright_service
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -41,6 +44,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    await playwright_service.shutdown()
     stop_scheduler()
 
 
@@ -68,6 +72,7 @@ app.include_router(preferences_router)
 app.include_router(discovery_router)
 app.include_router(matching_router)
 app.include_router(applications_router)
+app.include_router(application_materials_router)
 app.include_router(automation_router)
 app.include_router(scheduler_router)
 

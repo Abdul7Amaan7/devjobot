@@ -348,13 +348,34 @@ export type ApplicationUpdate = {
 export type Resume = {
   id: number;
   filename: string;
-  file_type?: string;
-  file_size?: number;
-  created_at?: string;
+  file_type: string;
+  file_size: number;
+  created_at: string;
 };
 
 export type ResumeDetail = Resume & {
   extracted_text: string;
+};
+
+export type ApplicationAnswer = { question: string; answer: string };
+export type ApplicationMaterial = {
+  id: number;
+  application_id: number;
+  version: number;
+  tailored_resume: string;
+  cover_letter: string;
+  application_answers: ApplicationAnswer[];
+  resume_improvements: string[];
+  writing_style: "professional" | "concise" | "confident" | "friendly";
+  created_at: string;
+};
+
+export type AutomationProfile = {
+  full_name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin_url: string;
 };
 
 export type ScheduledRun = {
@@ -553,6 +574,41 @@ export const api = {
         body: JSON.stringify(data),
       },
     ),
+
+  generateApplicationMaterials: (applicationId: number, writingStyle: ApplicationMaterial["writing_style"], customQuestions: string[] = []) =>
+    request<ApplicationMaterial>(`/api/applications/${applicationId}/materials/generate`, {
+      method: "POST",
+      body: JSON.stringify({ writing_style: writingStyle, custom_questions: customQuestions }),
+    }),
+
+  listApplicationMaterials: (applicationId: number) =>
+    request<ApplicationMaterial[]>(`/api/applications/${applicationId}/materials`),
+
+  getApplicationMaterialVersion: (applicationId: number, version: number) =>
+    request<ApplicationMaterial>(`/api/applications/${applicationId}/materials/${version}`),
+
+  saveApplicationMaterials: (applicationId: number, materials: Omit<ApplicationMaterial, "id" | "application_id" | "version" | "created_at">) =>
+    request<ApplicationMaterial>(`/api/applications/${applicationId}/materials`, {
+      method: "PUT",
+      body: JSON.stringify(materials),
+    }),
+
+  prepareTestApplication: (applicationId: number, profile: AutomationProfile) =>
+    request<{ success: boolean; test_mode: boolean; job: { title: string; company: string }; resume: { filename: string }; preview: Record<string, unknown> }>(`/api/applications/${applicationId}/prepare`, {
+      method: "POST",
+      body: JSON.stringify({ profile }),
+    }),
+
+  approveTestApplication: (applicationId: number) =>
+    request<{ success: boolean; test_mode: boolean; application_status: ApplicationStatus; result: { confirmation: string } }>(`/api/applications/${applicationId}/approve-submit`, {
+      method: "POST",
+      body: JSON.stringify({ approved: true }),
+    }),
+
+  cancelPreparedApplication: (applicationId: number) =>
+    request<{ success: boolean; application_status: ApplicationStatus }>(`/api/applications/${applicationId}/cancel-prepared`, {
+      method: "POST",
+    }),
 
   /* RESUMES */
 

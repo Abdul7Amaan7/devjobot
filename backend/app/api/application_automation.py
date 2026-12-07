@@ -206,33 +206,13 @@ async def prepare_application(
                 application=current_application,
                 new_status="FAILED",
                 event_type="ERROR",
-                message=f"Application preparation failed: {type(error).__name__}: {repr(error)}",
+                message="Application preparation failed. Check the resume and local test form.",
             )
 
         raise HTTPException(
             status_code=500,
-            detail=f"Application preparation failed: {type(error).__name__}: {repr(error)}",
+            detail="Application preparation failed. Check the selected resume and local test form, then try again.",
         )
-    # except Exception as error:
-    #     db.rollback()
-
-    #     current_application = db.get(Application, application_id)
-
-    #     if current_application is not None:
-    #         set_application_status(
-    #             db=db,
-    #             application=current_application,
-    #             new_status="FAILED",
-    #             event_type="ERROR",
-    #             message=f"Application preparation failed: {str(error)}",
-    #         )
-
-    #     raise HTTPException(
-    #         status_code=500,
-    #         detail=f"Application preparation failed: {str(error)}",
-    #     )
-
-
 @router.post("/{application_id}/approve-submit")
 async def approve_and_submit_application(
     application_id: int,
@@ -291,21 +271,45 @@ async def approve_and_submit_application(
             "application_status": application.status,
         }
 
-    except Exception as error:
+    except Exception:
         db.rollback()
+        await playwright_service.cancel_application(application_id)
 
         application = db.get(Application, application_id)
 
         if application is not None:
-            set_application_status(
+            add_log(
                 db=db,
-                application=application,
-                new_status="FAILED",
-                event_type="ERROR",
-                message=f"Application submission failed: {str(error)}",
+                application_id=application.id,
+                event_type="SUBMISSION_UNCONFIRMED",
+                message="The submit attempt did not produce a verified confirmation. Verify the destination manually before any retry.",
+                old_status=application.status,
+                new_status=application.status,
             )
+            db.commit()
 
         raise HTTPException(
-            status_code=500,
-            detail=f"Application submission failed: {str(error)}",
+            status_code=502,
+            detail="Submission status is unconfirmed. Verify the test destination manually before retrying.",
         )
+
+
+@router.post("/{application_id}/cancel-prepared")
+async def cancel_prepared_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    if application.status != "READY_FOR_REVIEW":
+        raise HTTPException(status_code=409, detail="Application has no prepared review session.")
+    await playwright_service.cancel_application(application_id)
+    set_application_status(
+        db=db,
+        application=application,
+        new_status="SHORTLISTED",
+        event_type="AUTOMATION_CANCELLED",
+        message="Prepared test session was cancelled before approval.",
+    )
+    return {"success": True, "application_status": application.status}

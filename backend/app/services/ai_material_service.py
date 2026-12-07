@@ -90,6 +90,7 @@ async def generate_application_materials(
     job_description: str,
     ai_analysis: Any,
     writing_style: str = "professional",
+    custom_questions: list[str] | None = None,
 ) -> dict:
     """
     Generate tailored application materials using local Ollama.
@@ -124,6 +125,7 @@ async def generate_application_materials(
         analysis_data,
         ensure_ascii=False,
     )[:MAX_ANALYSIS_LENGTH]
+    questions_text = json.dumps(custom_questions or [], ensure_ascii=False)[:4000]
 
     prompt = f"""
 You are an expert job application writing assistant.
@@ -176,10 +178,15 @@ Provide answers to these common application questions:
 - Why should we hire you?
 - What are your relevant strengths?
 - Describe your relevant experience.
+- What are your salary expectations?
+- What is your notice period and availability?
+- Answer these additional questions when supplied: {questions_text}
 
 Answers must be based only on the supplied information.
-If the resume does not contain enough information, clearly say so
-rather than inventing an answer.
+If the resume does not contain enough information, mark the answer
+"[Please provide this information]" rather than inventing an answer.
+Salary expectations, notice period, availability, and other personal
+details must always use that marker unless explicitly present in the source.
 
 4. RESUME IMPROVEMENTS
 
